@@ -53,6 +53,10 @@ public class ProdutoValidator
         {
             return false;
         }
+        if (preco > 1000000)
+        {
+            return false;
+        }
         return true;
     }
 
