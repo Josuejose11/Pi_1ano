@@ -822,7 +822,7 @@ function novoPedido() {
     try {
       const cliente = porId(state.clientes, f.elements.cliente.value), somados = new Map();
       linhas.querySelectorAll('.linha-item').forEach(l => {
-        const p = porId(vendaveis, l.querySelector('select').value), q = Number(l.querySelector('input').value);
+        const p = porId(vendaveis, l.querySelector('select').value), q = lerInteiro(l.querySelector('input').value, 1, 'A quantidade precisa ser um número inteiro, maior que zero.');
         somados.set(p.id, (somados.get(p.id) || 0) + q);
       });
       const ped = await api.pedidos.criar({ clienteId: cliente.id, itens: [...somados].map(([produtoId, quantidade]) => ({ produtoId, quantidade })) });
@@ -837,7 +837,12 @@ const camposProduto = [
   { name: 'preco', label: 'Preço (R$)', type: 'number', attrs: 'min="0" step="0.01" required' },
   { name: 'estoque', label: 'Estoque (unidades)', type: 'number', attrs: 'min="0" step="1" required' }
 ];
-const lerProduto = v => ({ nome: v.nome, preco: num(v.preco), estoque: v.estoque === '' ? NaN : Number(v.estoque) });
+const lerInteiro = (valor, min, mensagem) => {
+  const n = valor === '' ? NaN : Number(valor);
+  if (!Number.isInteger(n) || n < min) throw new Error(mensagem);
+  return n;
+};
+const lerProduto = v => ({ nome: v.nome, preco: num(v.preco), estoque: lerInteiro(v.estoque, 0, 'O estoque precisa ser um número inteiro, zero ou maior.') });
 
 const acoes = {
   'auth-tipo': d => { state.auth.tipo = d.tipo; if (d.tipo === 'gestor') state.auth.aba = 'entrar'; renderAuth(); },
@@ -874,7 +879,7 @@ const acoes = {
   /* gestor: produtos */
   'prod-novo': () => formModal({ titulo: 'Novo produto', campos: camposProduto, enviar: async v => { await api.produtos.criar(lerProduto(v)); await recarregar(); toast('Produto criado.'); } }),
   'prod-editar': d => { const p = porId(state.produtos, d.id); formModal({ titulo: 'Editar produto', campos: camposProduto, valores: p, enviar: async v => { await api.produtos.atualizar(p.id, lerProduto(v)); await recarregar(); toast('Produto atualizado.'); } }); },
-  'prod-estocar': d => { const p = porId(state.produtos, d.id); formModal({ titulo: `Adicionar estoque: ${p.nome}`, botao: 'Adicionar', campos: [{ name: 'quantidade', label: 'Quantidade a adicionar', type: 'number', attrs: 'min="1" step="1" required', ajuda: `Estoque atual: ${p.estoque}` }], enviar: async v => { await api.produtos.estocar(p.id, v.quantidade === '' ? NaN : Number(v.quantidade)); await recarregar(); toast('Estoque atualizado.'); } }); },
+  'prod-estocar': d => { const p = porId(state.produtos, d.id); formModal({ titulo: `Adicionar estoque: ${p.nome}`, botao: 'Adicionar', campos: [{ name: 'quantidade', label: 'Quantidade a adicionar', type: 'number', attrs: 'min="1" step="1" required', ajuda: `Estoque atual: ${p.estoque}` }], enviar: async v => { await api.produtos.estocar(p.id, lerInteiro(v.quantidade, 1, 'A quantidade precisa ser um número inteiro, maior que zero.')); await recarregar(); toast('Estoque atualizado.'); } }); },
   'prod-excluir': d => { const p = porId(state.produtos, d.id); confirmar({ titulo: `Excluir ${p.nome}?`, texto: 'O produto sai da loja. Essa ação não pode ser desfeita.', botao: 'Excluir produto', fazer: async () => { await api.produtos.excluir(p.id); await recarregar(); toast('Produto excluído.'); } }); },
 
   /* gestor: pedidos */
@@ -905,6 +910,12 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'form-auth') { e.preventDefault(); enviarAuth(e.target); }
   if (e.target.id === 'filtros-hist') e.preventDefault();   /* Enter num filtro não recarrega a página */
+});
+/* campos inteiros (step="1"): só deixa entrar dígitos */
+document.addEventListener('beforeinput', e => {
+  if (!e.target.matches('input[type=number][step="1"]')) return;
+  const texto = e.data ?? e.dataTransfer?.getData('text');
+  if (texto && /\D/.test(texto)) e.preventDefault();
 });
 let tHist;
 document.addEventListener('input', e => {

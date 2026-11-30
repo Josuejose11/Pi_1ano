@@ -17,6 +17,11 @@ public class PedidoService{
         var pedido = new Pedido{ClienteId = clienteId};
         foreach (var item in ItensPedidos)
         {
+            if (item.Quantidade <= 0)
+            {
+                Console.WriteLine("A quantidade precisa ser maior que zero");
+                return null;
+            }
             var produto = await db.Produtos.FindAsync(item.ProdutoId);
             if (produto == null)
             {
