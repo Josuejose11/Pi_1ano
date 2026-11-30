@@ -17,6 +17,7 @@ builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ProdutoValidator>();
 builder.Services.AddScoped<ProdutoService>();
+builder.Services.AddScoped<HistoricoService>();
 
 var app = builder.Build();
 
