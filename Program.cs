@@ -62,5 +62,6 @@ app.MapLoginEndpoints();
 app.MapProdutoEndpoints();
 app.MapClienteEndpoints();
 app.MapPedidoEndpoints();
+app.MapHistoricoEndpoints();
 
 app.Run();
